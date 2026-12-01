@@ -161,8 +161,13 @@ build on the Mac and publish the selected release assets. Filenames and contents
 of the selected bundles are unchanged. Older tags retain their original workflow.
 
 Local releases upload one file at a time to avoid saturating the Mac's network
-connection. Their Release step has a 30-minute timeout. GitHub-hosted releases
-retain concurrent uploads and the normal job time budget.
+connection. On `darwin-macos-build`, the Release step reads the runner's existing
+HTTP/HTTPS proxy (environment first, then macOS system settings) and enables
+Node's environment-proxy support for that step. It has a 120-minute timeout to
+allow slow upstream connections to finish both archives and all SwiftPM ZIPs.
+This does not change system proxy settings, native build inputs or library
+contents. GitHub-hosted releases retain concurrent uploads and their normal
+job time budget; older tags keep the workflow stored in their tagged commit.
 
 ## Recover using GitHub-hosted builds
 
