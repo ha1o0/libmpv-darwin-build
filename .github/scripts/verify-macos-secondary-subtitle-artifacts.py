@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Check independent subtitle styling in the packaged native macOS CPU slice.
+"""Check secondary subtitle styling and relative layout in packaged macOS slices.
 
 The caller checks both CPU slices and their dependencies separately. This
 probe loads the packaged frameworks in a fresh process and checks the registered
-style options plus independent text and bitmap HDR values.
+style/layout options plus independent text and bitmap HDR values.
 """
 
 import argparse
@@ -12,6 +12,21 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+
+
+REQUIRED_OPTIONS = (
+    b"secondary-sub-style\0", b"secondary-sub-scale\0",
+    b"secondary-sub-ass-style-overrides\0", b"secondary-sub-ass-styles\0",
+    b"secondary-sub-hdr-peak\0", b"secondary-image-subs-hdr-peak\0",
+    b"secondary-sub-position\0", b"secondary-sub-gap\0",
+)
+
+
+def check_slice(data, label):
+    missing = [name[:-1].decode() for name in REQUIRED_OPTIONS if name not in data]
+    if missing:
+        raise ValueError("{}: missing subtitle capabilities: {}".format(label, ", ".join(missing)))
 
 
 def probe_library(library):
@@ -20,6 +35,7 @@ def probe_library(library):
         "mpv_create": ([], C.c_void_p),
         "mpv_initialize": ([C.c_void_p], C.c_int),
         "mpv_set_option_string": ([C.c_void_p, C.c_char_p, C.c_char_p], C.c_int),
+        "mpv_set_property_string": ([C.c_void_p, C.c_char_p, C.c_char_p], C.c_int),
         "mpv_get_property_string": ([C.c_void_p, C.c_char_p], C.c_void_p),
         "mpv_free": ([C.c_void_p], None),
         "mpv_terminate_destroy": ([C.c_void_p], None),
@@ -34,6 +50,9 @@ def probe_library(library):
         options = {
             "config": "no", "terminal": "no", "vo": "null", "ao": "null",
             "secondary-sub-style": "independent",
+            "sub-pos": "87", "secondary-sub-pos": "14",
+            "sub-scale": "1.6", "secondary-sub-scale": "1.3",
+            "sub-delay": "0.5", "secondary-sub-delay": "1.2",
             "secondary-sub-font": "sans-serif", "secondary-sub-font-size": "32",
             "secondary-sub-color": "#FFFFFF00", "secondary-sub-bold": "yes",
             "secondary-sub-border-size": "2", "secondary-sub-border-color": "#FF000000",
@@ -52,23 +71,42 @@ def probe_library(library):
             raise ValueError("Could not disable probe scripts")
         if lib.mpv_initialize(handle) < 0:
             raise ValueError("Could not initialize the subtitle capability probe")
-        for name, expected in {
-            "secondary-sub-style": "independent", "sub-hdr-peak": "100",
-            "secondary-sub-hdr-peak": "300", "image-subs-hdr-peak": "400",
-            "secondary-image-subs-hdr-peak": "1000",
-        }.items():
+        def read(name):
             pointer = lib.mpv_get_property_string(handle, name.encode())
             if not pointer:
                 raise ValueError("Could not read {}".format(name))
             try:
-                actual = C.string_at(pointer).decode("utf8")
+                return C.string_at(pointer).decode("utf8")
             finally:
                 lib.mpv_free(pointer)
+
+        for name, expected in {
+            "secondary-sub-style": "independent", "sub-hdr-peak": "100",
+            "secondary-sub-hdr-peak": "300", "image-subs-hdr-peak": "400",
+            "secondary-image-subs-hdr-peak": "1000",
+            "secondary-sub-position": "absolute",
+        }.items():
+            actual = read(name)
             if actual != expected:
                 raise ValueError("{} read back {} instead of {}".format(name, actual, expected))
+        if float(read("secondary-sub-gap")) != 12:
+            raise ValueError("The default relative gap must be 12")
+        preserved = {name: read(name) for name in (
+            "sub-pos", "secondary-sub-pos", "sub-scale", "secondary-sub-scale",
+            "sub-delay", "secondary-sub-delay", "sid", "secondary-sid",
+            "secondary-sub-style", "sub-hdr-peak", "secondary-sub-hdr-peak")}
+        for mode in ("above", "below", "absolute"):
+            for name, value in (("secondary-sub-gap", "24"), ("secondary-sub-position", mode)):
+                if lib.mpv_set_property_string(handle, name.encode(), value.encode()) < 0:
+                    raise ValueError("Could not change {} at runtime".format(name))
+            if read("secondary-sub-position") != mode or float(read("secondary-sub-gap")) != 24:
+                raise ValueError("Relative subtitle mode/gap did not round trip")
+            for name, expected in preserved.items():
+                if read(name) != expected:
+                    raise ValueError("Relative layout changed unrelated property " + name)
     finally:
         lib.mpv_terminate_destroy(handle)
-    print("Verified independent secondary subtitle options: {}".format(library))
+    print("Verified secondary subtitle styles and relative layout: {}".format(library))
 
 
 def verify_package(package):
@@ -85,6 +123,17 @@ def verify_package(package):
                  "DYLD_FALLBACK_LIBRARY_PATH"):
         environment.pop(name, None)
     for library in libraries:
+        architectures = subprocess.run(["lipo", "-archs", str(library)],
+            check=True, capture_output=True, text=True, timeout=30).stdout.split()
+        if set(architectures) != {"arm64", "x86_64"}:
+            raise ValueError("Expected both arm64 and x86_64 in {}".format(library))
+        with tempfile.TemporaryDirectory(prefix="mpv-subtitle-slices-") as temp:
+            for architecture in architectures:
+                thin = Path(temp) / architecture
+                subprocess.run(["lipo", str(library), "-thin", architecture,
+                                "-output", str(thin)], check=True,
+                               capture_output=True, timeout=30)
+                check_slice(thin.read_bytes(), str(library) + " " + architecture)
         result = subprocess.run(
             [sys.executable, str(Path(__file__).resolve()), "--library", str(library)],
             env=environment, capture_output=True, text=True, timeout=30,
@@ -107,7 +156,7 @@ def main():
             probe_library(args.library.resolve())
         else:
             verify_package(args.package.resolve())
-    except (OSError, AttributeError, ValueError, subprocess.TimeoutExpired) as error:
+    except (OSError, AttributeError, ValueError, subprocess.SubprocessError) as error:
         print("macOS secondary subtitle artifact verification failed: {}".format(error), file=sys.stderr)
         return 1
     return 0

@@ -102,9 +102,9 @@
   mpvMacosNativeVideo = {
     repository = "https://github.com/ha1o0/mpv.git";
     branch = "zcopy";
-    version = "zcopy-ec8118be155f";
-    url = "https://github.com/ha1o0/mpv/archive/ec8118be155f9b10390efb5f81e7b895796d2b36.tar.gz";
-    sha256 = "dfee96f962c6f798c2e7fc77b6f2a44bb2aad4836e231566e910a4a9240fedc0";
+    version = "zcopy-e2424f4f5774";
+    url = "https://github.com/ha1o0/mpv/archive/e2424f4f5774f2184c05fa293e12dc1b633cfde8.tar.gz";
+    sha256 = "377db36effb64c4bc4878cfe17c7ec8bed09fe582ac80ba9054814c187a24966";
   };
   moltenvk = {
     version = "1.3.0";

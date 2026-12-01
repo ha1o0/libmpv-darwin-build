@@ -108,10 +108,14 @@ let
     cd $src
     ${if macosNativeVideo then ''
       # Fail before building a stale pinned source that cannot honor the app's
-      # independent secondary appearance. CI resolves the tracked zcopy branch.
+      # secondary appearance and relative layout. CI resolves the tracked zcopy branch.
       if ! grep -Fq '"secondary-sub-style"' options/options.c ||
+         ! grep -Fq '"secondary-sub-position"' options/options.c ||
+         ! grep -Fq '"secondary-sub-gap"' options/options.c ||
+         ! test -f sub/secondary_layout.c ||
+         ! grep -Fq "'sub/secondary_layout.c'" meson.build ||
          ! grep -Fq '"secondary-sub-hdr-peak"' video/out/vo_gpu_next.c; then
-        echo "mpv source is missing independent secondary subtitles; update the macOS video source lock" >&2
+        echo "mpv source is missing secondary subtitle style/layout; update the macOS video source lock" >&2
         exit 1
       fi
       patch -p1 <${../../../patches/mpv-macos-curl-0001-honor-explicit-proxy-routing.patch}
