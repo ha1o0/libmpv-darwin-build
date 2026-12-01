@@ -35,3 +35,14 @@ These local checks do not replace the full runner build and checks of the
 packaged universal framework. Use the existing `macos.verify` tag rule when
 requesting a guaranteed self-hosted validation build without a Release; use a
 normal macOS release tag with `LIBMPV_TAG_RUNNER=self-hosted` for publishing.
+
+## ASS cue order correction (2026-12-01)
+
+mpv `40ad906fd7` fixes relative positioning temporarily falling back to absolute
+coordinates when ASS cues contain alignment, opacity, fades or authored positions.
+Relative mode now consistently places the rendered secondary block above/below
+the primary block; absolute mode still preserves the authored coordinates.
+The real PGS/SUP + ASS regression covers tagged cues, simultaneous credits,
+seeks and continuous frame stepping in both directions. It fails against the
+previous packaged macOS framework and passes against the corrected library.
+Eight native test groups and the 23-frame absolute-mode baseline comparison pass.
