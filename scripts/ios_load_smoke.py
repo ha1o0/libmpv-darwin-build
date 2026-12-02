@@ -64,7 +64,10 @@ int main(void) {
   if (option(handle, "config", "no") < 0 || option(handle, "vo", "null") < 0 || option(handle, "ao", "null") < 0) return 4;
   // Confirm the zcopy secondary-subtitle API, not just a loadable upstream mpv.
   if (option(handle, "secondary-sub-style", "independent") < 0 ||
-      option(handle, "secondary-sub-scale", "1.25") < 0) return 6;
+      option(handle, "secondary-sub-scale", "1.25") < 0 ||
+      option(handle, "secondary-sub-position", "above") < 0 ||
+      option(handle, "secondary-sub-position", "below") < 0 ||
+      option(handle, "secondary-sub-gap", "12") < 0) return 6;
   int result = initialize(handle);
   int64_t cache_version = 0;
   if (!get || get(handle, "floe-cache-version", 4, &cache_version) < 0 ||
