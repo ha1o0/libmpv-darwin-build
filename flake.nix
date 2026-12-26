@@ -36,8 +36,8 @@
               inherit pkgs;
               path = ./nix/packages;
             };
-          in pkgs.lib.filterAttrs (name: _: pkgs.lib.hasInfix "-ios-" name || pkgs.lib.hasInfix "-iossimulator-" name) all
-             // { default = all.mk-out-archive-xcframeworks-ios-universal-video-full; };
+          in pkgs.lib.filterAttrs (name: _: pkgs.lib.hasInfix "-tvos-" name || pkgs.lib.hasInfix "-tvossimulator-" name) all
+             // { default = all.mk-out-archive-xcframeworks-tvos-universal-video-full; };
         };
     };
 }

@@ -5,7 +5,8 @@
   variant ? import ../../utils/default/variant.nix,
 }:
 let
-  ios = (os == "ios" || os == "iossimulator") && variant == "video";
+  isTv = os == "tvos" || os == "tvossimulator";
+  ios = (os == "ios" || os == "iossimulator" || isTv) && variant == "video";
   glslang = callPackage ../mk-pkg-glslang/default.nix { };
   moltenvk = callPackage ../mk-pkg-moltenvk/default.nix { };
   lock = import ../../../packages.lock.nix;
@@ -58,7 +59,7 @@ pkgs.stdenvNoCC.mkDerivation {
     meson setup build . --native-file ${nativeFile} --cross-file ${crossFile} \
       --prefix=$out --libdir=lib --default-library=static \
       -Dbuildtype=release -Db_staticpic=true -Dwrap_mode=nodownload \
-      -Dauto_features=disabled -Dopengl=enabled -Dgl-proc-addr=enabled \
+      -Dauto_features=disabled ${if isTv then "-Dopengl=disabled -Dgl-proc-addr=disabled" else "-Dopengl=enabled -Dgl-proc-addr=enabled"} \
       ${pkgs.lib.optionalString ios "-Dvulkan=enabled -Dvk-proc-addr=enabled -Dglslang=enabled -Dprefer_static=true -Dvulkan-sdk=${glslang}"} \
       -Ddovi=enabled -Ddemos=false -Dtests=false -Dbench=false -Dfuzz=false
   '';

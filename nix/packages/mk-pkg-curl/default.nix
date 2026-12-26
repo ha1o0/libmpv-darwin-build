@@ -5,7 +5,9 @@
 }:
 
 assert (os == "ios" && arch == "arm64") ||
-  (os == "iossimulator" && builtins.elem arch [ "amd64" "arm64" ]);
+  (os == "iossimulator" && builtins.elem arch [ "amd64" "arm64" ]) ||
+  (os == "tvos" && arch == "arm64") ||
+  (os == "tvossimulator" && arch == "arm64");
 
 let
   locks = import ../../../packages.lock.nix;
@@ -14,7 +16,15 @@ let
     inherit (locks.${name}) url sha256;
   };
   xcode = pkgs.darwin.xcode;
-  platform = if os == "ios" then "iPhoneOS" else "iPhoneSimulator";
+  platform =
+    if os == "ios" then
+      "iPhoneOS"
+    else if os == "iossimulator" then
+      "iPhoneSimulator"
+    else if os == "tvos" then
+      "AppleTVOS"
+    else
+      "AppleTVSimulator";
 in
 
 # All transport dependencies stay static inside Mpv; the framework set and

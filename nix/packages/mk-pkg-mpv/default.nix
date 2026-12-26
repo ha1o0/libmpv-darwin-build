@@ -8,7 +8,8 @@
 
 let
   name = "mpv";
-  iosMetal = (os == oses.ios || os == oses.iossimulator) && variant == variants.video;
+  isTv = os == oses.tvos || os == oses.tvossimulator;
+  iosMetal = (os == oses.ios || os == oses.iossimulator || isTv) && variant == variants.video;
   moltenvk = callPackage ../mk-pkg-moltenvk/default.nix { };
   packageLock = (import ../../../packages.lock.nix).${name};
   inherit (packageLock) version;
@@ -80,6 +81,14 @@ let
       patch -p1 <${../../../patches/mpv-dovi-source-spec.patch}
       patch -p1 <${../../../patches/mpv-ios-dovi-pip-subtitles.patch}
     ''}
+    ${pkgs.lib.optionalString isTv ''
+      # tvOS has no OpenGL ES, but uses the exact same MoltenVK/IOSurface,
+      # VideoToolbox, overlay-only, and memory-pressure paths.
+      for f in video/out/gpu_next/context.c video/out/gpu_next/libmpv_gpu_next.c \
+               video/out/gpu_next/video.c video/out/vo_libmpv.c video/decode/vd_lavc.c; do
+        sed -i 's/\bHAVE_IOS_GL\b/1/g' "$f"
+      done
+    ''}
     if [ "${variant}" == "${variants.audio}" ]; then
       patch -p1 <${../../../patches/mpv-remove-libass.patch}
     fi
@@ -116,14 +125,15 @@ pkgs.stdenvNoCC.mkDerivation {
       -Dlua=disabled -Diconv=enabled -Dvector=enabled
     )
     if [ "${variant}" == "${variants.video}" ]; then
-      OPTIONS+=(-Duchardet=enabled -Dzlib=enabled -Dgl=enabled -Dplain-gl=enabled)
+      OPTIONS+=(-Duchardet=enabled -Dzlib=enabled)
+      ${if isTv then "OPTIONS+=(-Dgl=disabled -Dplain-gl=disabled -Dios-gl=disabled)" else "OPTIONS+=(-Dgl=enabled -Dplain-gl=enabled)"}
     fi
     if [ "${os}" == "${oses.macos}" ]; then
       OPTIONS+=(-Dcoreaudio=enabled)
     else
       OPTIONS+=(-Daudiounit=enabled)
       if [ "${variant}" == "${variants.video}" ]; then
-        OPTIONS+=(-Dios-gl=enabled)
+        ${pkgs.lib.optionalString (!isTv) "OPTIONS+=(-Dios-gl=enabled)"}
         ${pkgs.lib.optionalString iosMetal "OPTIONS+=(-Dvulkan=enabled -Dvideotoolbox-pl=enabled)"}
         ${pkgs.lib.optionalString iosMetal "OPTIONS+=(-Dlibcurl=enabled)"}
       fi

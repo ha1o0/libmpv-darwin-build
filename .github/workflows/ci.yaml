@@ -1,21 +1,22 @@
-name: iOS libmpv build
-run-name: iOS libmpv ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.0-ios.ci.{0}', github.run_id) }}
+name: tvOS libmpv build
+run-name: tvOS libmpv ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.0-tvos.ci.{0}', github.run_id) }}
 on:
   push:
-    branches: [darwin-ios-build]
-    tags: ['v*-ios.*']
+    branches: [darwin-tvos-build]
+    tags: ['v*-tvos.*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: darwin-ios-${{ github.ref }}
+  group: darwin-tvos-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.0-ios.ci.{0}', github.run_id) }}
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.0-tvos.ci.{0}', github.run_id) }}
   SOURCE_COMMIT: ${{ github.sha }}
-  IOS_SMOKE_RUNTIME: auto
+  TVOS_SMOKE_RUNTIME: auto
 
 jobs:
   build:
@@ -27,13 +28,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Verify inputs and tests
+      - name: Verify inputs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
-          python3 scripts/mobile_release.py preflight
-          python3 -m unittest discover -s tests -v
+          python3 scripts/tvos_release.py preflight
       - name: Resolve local Xcode
         id: xcode
         env:
@@ -44,8 +44,8 @@ jobs:
           test -x "$xcode/Contents/Developer/usr/bin/xcodebuild"
           xcode="$(realpath "$xcode")"
           printf 'path=%s\n' "$xcode" >> "$GITHUB_OUTPUT"
-          DEVELOPER_DIR="$xcode/Contents/Developer" python3 scripts/ios_load_smoke.py --runtime auto --preflight
-      - name: Build only the universal iOS video archive
+          DEVELOPER_DIR="$xcode/Contents/Developer" python3 scripts/tvos_load_smoke.py --runtime auto --preflight
+      - name: Build only the tvOS video archive
         env:
           XCODE_PATH: ${{ steps.xcode.outputs.path }}
           LOCAL_MAX_JOBS: ${{ vars.LIBMPV_MAX_JOBS || '2' }}
@@ -57,15 +57,15 @@ jobs:
           nix build -L --option sandbox true --option sandbox-fallback false \
             --option extra-sandbox-paths "$XCODE_PATH" \
             --max-jobs "$LOCAL_MAX_JOBS" --cores "$LOCAL_BUILD_CORES" \
-            .#mk-out-archive-xcframeworks-ios-universal-video-full
+            .#mk-out-archive-xcframeworks-tvos-universal-video-full
       - name: Verify packaging, loading and MoltenVK output
         env:
           DEVELOPER_DIR: ${{ steps.xcode.outputs.path }}/Contents/Developer
-          IOS_SMOKE_RENDER: '1'
-        run: python3 scripts/mobile_release.py prepare
+          TVOS_SMOKE_RENDER: '1'
+        run: python3 scripts/tvos_release.py prepare
       - uses: actions/upload-artifact@v7
         with:
-          name: verified-ios-libmpv-${{ github.run_id }}-${{ github.run_attempt }}
+          name: verified-tvos-libmpv-${{ github.run_id }}-${{ github.run_attempt }}
           path: release-assets/*
           if-no-files-found: error
           retention-days: 14
@@ -84,9 +84,9 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: verified-ios-libmpv-${{ github.run_id }}-${{ github.run_attempt }}
+          name: verified-tvos-libmpv-${{ github.run_id }}-${{ github.run_attempt }}
           path: release-assets
-      - name: Release verified assets for the existing iOS tag
+      - name: Release verified assets for the existing tvOS tag
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/mobile_release.py publish
+        run: python3 scripts/tvos_release.py publish

@@ -9,7 +9,7 @@
 let
   name = "ffmpeg";
   locks = import ../../../packages.lock.nix;
-  iosVideo = (os == "ios" || os == "iossimulator") && variant == variants.video;
+  iosVideo = (os == "ios" || os == "iossimulator" || os == "tvos" || os == "tvossimulator") && variant == variants.video;
   packageLock = if iosVideo then locks.ffmpeg else locks.ffmpeg_legacy;
   inherit (packageLock) version;
 

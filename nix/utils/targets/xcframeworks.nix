@@ -4,6 +4,10 @@ let
 in
 [
   {
+    os = oses.tvos;
+    arch = archs.universal;
+  }
+  {
     os = oses.ios;
     arch = archs.universal;
   }

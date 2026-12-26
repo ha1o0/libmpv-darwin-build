@@ -3,14 +3,15 @@ set -euo pipefail
 
 : "${CURL_SOURCE:?}" "${NGHTTP2_SOURCE:?}" "${OPENSSL_SOURCE:?}"
 : "${INSTALL_PREFIX:?}" "${TARGET_ARCH:?}" "${TARGET_OS:?}" "${APPLE_SDK:?}" "${XCODE_TOOLCHAIN:?}"
+system_name=iOS
 case "$TARGET_OS/$TARGET_ARCH" in
-    ios/arm64) openssl_target=ios64-xcrun; target=arm64-apple-ios15.0 ;;
-    iossimulator/arm64) openssl_target=iossimulator-arm64-xcrun; target=arm64-apple-ios15.0-simulator ;;
-    iossimulator/x86_64) openssl_target=iossimulator-x86_64-xcrun; target=x86_64-apple-ios15.0-simulator ;;
-    *) echo "Unsupported Apple mobile target: $TARGET_OS/$TARGET_ARCH" >&2; exit 1 ;;
+    ios/arm64) openssl_target=ios64-xcrun; target=arm64-apple-ios15.0; minimum=-miphoneos-version-min=15.0 ;;
+    iossimulator/arm64) openssl_target=iossimulator-arm64-xcrun; target=arm64-apple-ios15.0-simulator; minimum=-mios-simulator-version-min=15.0 ;;
+    iossimulator/x86_64) openssl_target=iossimulator-x86_64-xcrun; target=x86_64-apple-ios15.0-simulator; minimum=-mios-simulator-version-min=15.0 ;;
+    tvos/arm64) openssl_target=ios64-xcrun; target=arm64-apple-tvos15.0; minimum=-mtvos-version-min=15.0; system_name=tvOS ;;
+    tvossimulator/arm64) openssl_target=iossimulator-arm64-xcrun; target=arm64-apple-tvos15.0-simulator; minimum=-mtvos-simulator-version-min=15.0; system_name=tvOS ;;
+    *) echo "Unsupported Apple target: $TARGET_OS/$TARGET_ARCH" >&2; exit 1 ;;
 esac
-minimum=-miphoneos-version-min=15.0
-if [ "$TARGET_OS" = iossimulator ]; then minimum=-mios-simulator-version-min=15.0; fi
 jobs=${NIX_BUILD_CORES:-4}
 mkdir -p build/openssl "$INSTALL_PREFIX/lib/pkgconfig"
 
@@ -31,7 +32,7 @@ export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
 common=(
     -G Ninja
     -DCMAKE_BUILD_TYPE=Release
-    -DCMAKE_SYSTEM_NAME=iOS
+    "-DCMAKE_SYSTEM_NAME=$system_name"
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
     "-DCMAKE_C_FLAGS=-target $target $minimum"
     "-DCMAKE_CXX_FLAGS=-target $target $minimum"

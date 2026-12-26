@@ -139,7 +139,11 @@ func getPlatformAndVariant(usingVtoolFor binaryPath: String, architectures: [Str
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     let output = String(data: data, encoding: .utf8) ?? ""
 
-    if output.contains("IOSSIMULATOR")
+    if output.contains("TVOSSIMULATOR") {
+      return ("tvos", "simulator")
+    } else if output.range(of: #"(?m)^\s*platform\s+(TVOS|3)\s*$"#, options: .regularExpression) != nil {
+      return ("tvos", nil)
+    } else if output.contains("IOSSIMULATOR")
       || (output.contains("LC_VERSION_MIN_IPHONEOS") && architecture == "x86_64")
     {
       return ("ios", "simulator")
