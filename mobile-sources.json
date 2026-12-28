@@ -2,10 +2,10 @@
   "mpv": {
     "repository": "ha1o0/mpv",
     "branch": "zcopy-0.42",
-    "commit": "d2ce6ea6c97c4bf1a8aa0f77af389632bee5a009",
-    "version": "0.42.0-zcopy-d2ce6ea6",
-    "url": "https://github.com/ha1o0/mpv/archive/d2ce6ea6c97c4bf1a8aa0f77af389632bee5a009.tar.gz",
-    "sha256": "4ed6641bf96146a9bf6221f6aede58c79a59460f66df683102e9a19a6a18bf17"
+    "commit": "322fee3b97c3e15cd8fe1d319ee18369c850454a",
+    "version": "0.42.0-zcopy-322fee3b",
+    "url": "https://github.com/ha1o0/mpv/archive/322fee3b97c3e15cd8fe1d319ee18369c850454a.tar.gz",
+    "sha256": "760c0fdc78f61695a17bad54c866942d852e157fe7f659790f892a0bdccc507a"
   },
   "ffmpeg": {
     "version": "9.0.2",
