@@ -1,11 +1,11 @@
 {
   "mpv": {
     "repository": "ha1o0/mpv",
-    "branch": "zcopy",
-    "commit": "40ad906fd74e0568682a709c8a319cf179daf610",
-    "version": "0.41.0-zcopy-40ad906f",
-    "url": "https://github.com/ha1o0/mpv/archive/40ad906fd74e0568682a709c8a319cf179daf610.tar.gz",
-    "sha256": "2671bad36ce00471d00ddeb17aa7cec51c23f07b5e18ce275ae31b0612769b78"
+    "branch": "zcopy-0.42",
+    "commit": "d2ce6ea6c97c4bf1a8aa0f77af389632bee5a009",
+    "version": "0.42.0-zcopy-d2ce6ea6",
+    "url": "https://github.com/ha1o0/mpv/archive/d2ce6ea6c97c4bf1a8aa0f77af389632bee5a009.tar.gz",
+    "sha256": "4ed6641bf96146a9bf6221f6aede58c79a59460f66df683102e9a19a6a18bf17"
   },
   "ffmpeg": {
     "version": "9.0.2",
@@ -13,9 +13,9 @@
     "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
   },
   "libplacebo": {
-    "version": "7.360.1",
-    "url": "https://github.com/haasn/libplacebo/archive/refs/tags/v7.360.1.tar.gz",
-    "sha256": "d05fdf90bea2f629eaa2d115e909fd356388ac639e54f77b87a018a6d76224bd"
+    "version": "7.387.0",
+    "url": "https://github.com/haasn/libplacebo/archive/refs/tags/v7.387.0.tar.gz",
+    "sha256": "f9e62d3774a9c4cfd198ec3abaa88294aaade2e31c04d5ab02bcf4abc98b1df5"
   },
   "fast_float": {
     "version": "8.0.2",

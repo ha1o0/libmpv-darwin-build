@@ -1,11 +1,11 @@
 diff --git a/include/mpv/render.h b/include/mpv/render.h
-index ee927ca..6a30ff5 100644
+index 1c49631e64..d75bd324e9 100644
 --- a/include/mpv/render.h
 +++ b/include/mpv/render.h
-@@ -444,6 +444,13 @@ typedef enum mpv_render_param_type {
-      * Type: mpv_d3d11_fbo*
+@@ -445,6 +445,13 @@ typedef enum mpv_render_param_type {
+      *   "gpu-next"
       */
-     MPV_RENDER_PARAM_D3D11_FBO = 23,
+     MPV_RENDER_PARAM_BACKEND = 23,
 +    /**
 +     * A nonplanar 32BGRA IOSurface render target (iOS gpu-next only).
 +     * Valid for mpv_render_context_render(). Type: IOSurfaceRef, passed
@@ -14,9 +14,9 @@ index ee927ca..6a30ff5 100644
 +     */
 +    MPV_RENDER_PARAM_IOSURFACE = 24,
  } mpv_render_param_type;
-
+ 
  /**
-@@ -488,6 +495,7 @@ typedef struct mpv_render_param {
+@@ -489,6 +496,7 @@ typedef struct mpv_render_param {
   */
  // See render_d3d11.h
  #define MPV_RENDER_API_TYPE_D3D11 "d3d11"
@@ -25,7 +25,7 @@ index ee927ca..6a30ff5 100644
  #define MPV_RENDER_API_TYPE_OPENGL "opengl"
  // See section "Software renderer"
 diff --git a/video/out/gpu_next/context.c b/video/out/gpu_next/context.c
-index 4923d72..9bc8305 100644
+index 4923d72c0f..f18f13d625 100644
 --- a/video/out/gpu_next/context.c
 +++ b/video/out/gpu_next/context.c
 @@ -575,3 +575,116 @@ const struct libmpv_gpu_next_context_fns libmpv_gpu_next_context_gl = {
@@ -146,7 +146,7 @@ index 4923d72..9bc8305 100644
 +};
 +#endif
 diff --git a/video/out/gpu_next/libmpv_gpu_next.c b/video/out/gpu_next/libmpv_gpu_next.c
-index a378aad..4516e7a 100644
+index a378aad65f..4516e7a6b3 100644
 --- a/video/out/gpu_next/libmpv_gpu_next.c
 +++ b/video/out/gpu_next/libmpv_gpu_next.c
 @@ -39,6 +39,9 @@ static const struct libmpv_gpu_next_context_fns *context_backends[] = {
@@ -169,13 +169,13 @@ index a378aad..4516e7a 100644
      int err = p->context->fns->wrap_fbo(p->context, params, &tex);
      if (err < 0) return err;
 diff --git a/video/out/gpu_next/libmpv_gpu_next.h b/video/out/gpu_next/libmpv_gpu_next.h
-index e1e717c..db541ec 100644
+index e1e717c290..db541ecd0c 100644
 --- a/video/out/gpu_next/libmpv_gpu_next.h
 +++ b/video/out/gpu_next/libmpv_gpu_next.h
 @@ -60,6 +60,9 @@ struct libmpv_gpu_next_context_fns {
      int (*wrap_fbo)(struct libmpv_gpu_next_context *ctx,
                      mpv_render_param *params, pl_tex *out_tex);
-
+ 
 +    // Optional size query that does not create/import a render target.
 +    int (*target_size)(mpv_render_param *params, int *w, int *h);
 +
@@ -188,12 +188,12 @@ index e1e717c..db541ec 100644
  extern const struct libmpv_gpu_next_context_fns libmpv_gpu_next_context_d3d11;
 +extern const struct libmpv_gpu_next_context_fns libmpv_gpu_next_context_iosurface;
 diff --git a/video/out/gpu_next/video.c b/video/out/gpu_next/video.c
-index 4253d70..76b0022 100644
+index 2078e8f20d..ce5305727b 100644
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
 @@ -34,6 +34,9 @@
  #include <libavutil/frame.h>
-
+ 
  #include "config.h"
 +#if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)
 +#include "video/out/placebo/ra_pl.h"
@@ -201,10 +201,10 @@ index 4253d70..76b0022 100644
  #if HAVE_D3D11
  #include "osdep/windows_utils.h"
  #include "video/out/d3d11/ra_d3d11.h"
-@@ -206,8 +209,30 @@ static bool hwdec_reconfig(struct pl_video *p, struct ra_hwdec *hwdec,
+@@ -226,8 +229,30 @@ static bool hwdec_reconfig(struct pl_video *p, struct ra_hwdec *hwdec,
      return true;
  }
-
+ 
 +static bool hwdec_tex_is_borrowed(struct pl_video *p)
 +{
 +#if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)
@@ -232,7 +232,7 @@ index 4253d70..76b0022 100644
  #if HAVE_D3D11 && defined(PL_HAVE_D3D11)
      if (p->ra_ctx && p->ra_ctx->ra && ra_is_d3d11(p->ra_ctx->ra)) {
          struct ra_tex *ratex = p->hwdec_mapper->tex[n];
-@@ -251,7 +276,7 @@ static bool hwdec_acquire(pl_gpu gpu, struct pl_frame *frame)
+@@ -271,7 +296,7 @@ static bool hwdec_acquire(pl_gpu gpu, struct pl_frame *frame)
          frame->planes[n].texture = hwdec_get_tex(p, n);
          if (!frame->planes[n].texture) {
              for (int i = 0; i < n; i++)
@@ -241,12 +241,12 @@ index 4253d70..76b0022 100644
              ra_hwdec_mapper_unmap(p->hwdec_mapper);
              return false;
          }
-@@ -267,7 +292,7 @@ static void hwdec_release(pl_gpu gpu, struct pl_frame *frame)
+@@ -287,7 +312,7 @@ static void hwdec_release(pl_gpu gpu, struct pl_frame *frame)
      struct pl_video *p = fp->p;
-
+ 
      for (int n = 0; n < frame->num_planes; n++)
 -        ra_next_tex_destroy(p->ra, &frame->planes[n].texture);
 +        hwdec_release_tex(p, &frame->planes[n].texture);
-
+ 
      ra_hwdec_mapper_unmap(p->hwdec_mapper);
  }
