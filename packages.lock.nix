@@ -50,9 +50,9 @@
     sha256 = "f0da0bbfba476c16ae3e1cfd862256d30915911f7abaa1b16ce62ee653192784";
   };
   libplacebo = {
-    version = "7.360.1";
-    url = "https://github.com/haasn/libplacebo/archive/refs/tags/v7.360.1.tar.gz";
-    sha256 = "d05fdf90bea2f629eaa2d115e909fd356388ac639e54f77b87a018a6d76224bd";
+    version = "7.387.0";
+    url = "https://github.com/haasn/libplacebo/archive/refs/tags/v7.387.0.tar.gz";
+    sha256 = "f9e62d3774a9c4cfd198ec3abaa88294aaade2e31c04d5ab02bcf4abc98b1df5";
   };
   libogg = {
     version = "1.3.5";
@@ -101,10 +101,10 @@
   };
   mpvMacosNativeVideo = {
     repository = "https://github.com/ha1o0/mpv.git";
-    branch = "zcopy";
-    version = "zcopy-40ad906fd74e";
-    url = "https://github.com/ha1o0/mpv/archive/40ad906fd74e0568682a709c8a319cf179daf610.tar.gz";
-    sha256 = "2671bad36ce00471d00ddeb17aa7cec51c23f07b5e18ce275ae31b0612769b78";
+    branch = "zcopy-0.42";
+    version = "zcopy-0.42-d2ce6ea6c97c";
+    url = "https://github.com/ha1o0/mpv/archive/d2ce6ea6c97c4bf1a8aa0f77af389632bee5a009.tar.gz";
+    sha256 = "4ed6641bf96146a9bf6221f6aede58c79a59460f66df683102e9a19a6a18bf17";
   };
   moltenvk = {
     version = "1.3.0";

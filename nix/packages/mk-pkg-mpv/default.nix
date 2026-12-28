@@ -121,7 +121,6 @@ let
       patch -p1 <${../../../patches/mpv-macos-curl-0001-honor-explicit-proxy-routing.patch}
       patch -p1 <${../../../patches/mpv-macos-curl-0002-preserve-network-policy.patch}
       patch -p1 <${../../../patches/mpv-macos-curl-0003-enable-safe-ffmpeg71-backend.patch}
-      patch -p1 <${../../../patches/mpv-macos-curl-0004-fix-initial-stream-position.patch}
       patch -p1 <${../../../patches/mpv-macos-curl-0005-inherit-lavf-reconnect-policy.patch}
       bash ${../../utils/apply-mpv-mp4-patch.sh} ${../../../patches/mpv-macos-mp4-bounded-interleave.patch}
     '' else ''
@@ -137,7 +136,7 @@ let
     # macOS 27 tightened CoreAudio validation. Use a real AudioUnit channel
     # map derived from the selected output device instead of passing an
     # AudioChannelLayout to kAudioOutputUnitProperty_ChannelMap.
-    ${pkgs.lib.optionalString (os == oses.macos) ''
+    ${pkgs.lib.optionalString (os == oses.macos && !macosNativeVideo) ''
       patch -p1 <${../../../patches/mpv-fix-coreaudio-channel-map.patch}
     ''}
 

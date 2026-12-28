@@ -1,4 +1,4 @@
-From 7c14ff487cf57c91a434053e7b9411d2013e695f Mon Sep 17 00:00:00 2001
+From e01ab9e0d68b33678f3c31c8e17fca48a0830415 Mon Sep 17 00:00:00 2001
 From: halo0 <516202795@qq.com>
 Date: Sun, 25 Oct 2026 10:16:43 +0800
 Subject: [PATCH] mp4: improve some special video read speed
@@ -10,18 +10,18 @@ Subject: [PATCH] mp4: improve some special video read speed
  create mode 100644 demux/lavf_mp4_policy.h
 
 diff --git a/demux/demux_lavf.c b/demux/demux_lavf.c
-index e1425df83d..1ce11619f9 100644
+index 1b9b08709c..bb1b69eb25 100644
 --- a/demux/demux_lavf.c
 +++ b/demux/demux_lavf.c
-@@ -52,6 +52,7 @@
- #include "stream/stream_curl.h"
+@@ -54,6 +54,7 @@
  
  #include "demux.h"
+ #include "dovi_split.h"
 +#include "lavf_mp4_policy.h"
  #include "stheader.h"
  #include "options/m_config.h"
  #include "options/m_option.h"
-@@ -81,6 +82,9 @@ struct demux_lavf_opts {
+@@ -89,6 +90,9 @@ struct demux_lavf_opts {
      int rtsp_transport;
      int linearize_ts;
      bool propagate_opts;
@@ -31,7 +31,7 @@ index e1425df83d..1ce11619f9 100644
  };
  
  const struct m_sub_options demux_lavf_conf = {
-@@ -110,6 +114,13 @@ const struct m_sub_options demux_lavf_conf = {
+@@ -119,6 +123,13 @@ const struct m_sub_options demux_lavf_conf = {
          {"demuxer-lavf-linearize-timestamps", OPT_CHOICE(linearize_ts,
              {"no", 0}, {"auto", -1}, {"yes", 1})},
          {"demuxer-lavf-propagate-opts", OPT_BOOL(propagate_opts)},
@@ -45,7 +45,7 @@ index e1425df83d..1ce11619f9 100644
          {0}
      },
      .size = sizeof(struct demux_lavf_opts),
-@@ -125,6 +136,9 @@ const struct m_sub_options demux_lavf_conf = {
+@@ -134,6 +145,9 @@ const struct m_sub_options demux_lavf_conf = {
          .rtsp_transport = 2,
          .linearize_ts = -1,
          .propagate_opts = true,
@@ -55,9 +55,9 @@ index e1425df83d..1ce11619f9 100644
      },
      .change_flags = UPDATE_DEMUXER,
  };
-@@ -1307,6 +1321,60 @@ static void handle_stream_groups(demuxer_t *demuxer)
+@@ -1457,6 +1471,60 @@ static void detect_dovi_split_streams(demuxer_t *demuxer)
+     }
  }
- #endif
  
 +static void setup_mp4_bounded_interleave(struct demuxer *demuxer)
 +{
@@ -116,7 +116,7 @@ index e1425df83d..1ce11619f9 100644
  static int demux_open_lavf(demuxer_t *demuxer, enum demux_check check)
  {
      AVFormatContext *avfc = NULL;
-@@ -1476,6 +1544,10 @@ static int demux_open_lavf(demuxer_t *demuxer, enum demux_check check)
+@@ -1653,6 +1721,10 @@ static int demux_open_lavf(demuxer_t *demuxer, enum demux_check check)
                     " bytes.\n", stream_tell(priv->stream));
      }
  
@@ -195,5 +195,5 @@ index 0000000000..007d3d0941
 +
 +#endif
 -- 
-2.53.0.windows.3
+2.54.0 (Apple Git-157)
 
