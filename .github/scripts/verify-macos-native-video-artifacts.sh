@@ -53,7 +53,7 @@ for archive in "${archives[@]}"; do
     fi
 
     render_header=$(find "${package_dir}/Mpv.xcframework" -type f -path '*/Mpv.framework/Versions/A/Headers/render.h' | head -n 1)
-    if [ -z "${render_header}" ] || ! grep -Fq 'MPV_RENDER_PARAM_BACKEND = 21' "${render_header}"; then
+    if [ -z "${render_header}" ] || ! grep -Fq 'MPV_RENDER_PARAM_BACKEND = 23' "${render_header}"; then
         echo "Custom gpu-next Render API ABI is missing from ${archive}" >&2
         exit 1
     fi

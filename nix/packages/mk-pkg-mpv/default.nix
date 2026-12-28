@@ -82,6 +82,22 @@ let
   libass = callPackage ../mk-pkg-libass/default.nix { };
   libplacebo = callPackage ../mk-pkg-libplacebo/default.nix { };
   vulkanHeaders = callPackage ../mk-pkg-vulkan-headers/default.nix { };
+  # Pair the pinned Vulkan-Headers (1.4.x) with nixpkgs's Vulkan loader so
+  # pkg-config reports the header version mpv 0.42 requires (>= 1.4.309).
+  vulkanPc =
+    if macosNativeVideo then
+      pkgs.runCommand "vulkan-pc-${packageLocks.vulkanHeaders.version}" { } ''
+        mkdir -p $out/lib/pkgconfig
+        cat > $out/lib/pkgconfig/vulkan.pc <<PC
+Name: Vulkan-Loader
+Description: Vulkan Loader (paired with pinned Vulkan-Headers)
+Version: ${packageLocks.vulkanHeaders.version}
+Libs: -L${macosTargetPkgs.vulkan-loader}/lib -lvulkan
+Cflags: -I${vulkanHeaders}/include
+PC
+      ''
+    else
+      null;
 
   nativeBuildInputs = [
     pkgs.meson
@@ -319,6 +335,7 @@ pkgs.stdenvNoCC.mkDerivation {
       # Avoid mpv's sandbox-sensitive xcodebuild SDK-version probe.
       export MACOS_SDK="${macosSdkPath}"
       export MACOS_SDK_VERSION="$(${pkgs.python3}/bin/python3 -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb"))["Version"])' "$MACOS_SDK/SDKSettings.plist")"
+      export PKG_CONFIG_PATH="${vulkanPc}/lib/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
     ''}
     DISABLE_ALL_OPTIONS=(
       `# booleans`
@@ -543,7 +560,7 @@ pkgs.stdenvNoCC.mkDerivation {
         fi
       done
 
-      if ! grep -Fq 'MPV_RENDER_PARAM_BACKEND = 21' $out/include/mpv/render.h; then
+      if ! grep -Fq 'MPV_RENDER_PARAM_BACKEND = 23' $out/include/mpv/render.h; then
         echo "The custom gpu-next libmpv render backend ABI is missing" >&2
         exit 1
       fi
