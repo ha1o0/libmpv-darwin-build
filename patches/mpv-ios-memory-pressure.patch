@@ -1,9 +1,45 @@
+diff --git a/player/screenshot.c b/player/screenshot.c
+index 76074f49e1..4445afbd65 100644
+--- a/player/screenshot.c
++++ b/player/screenshot.c
+@@ -480,7 +480,7 @@ static struct mp_image *screenshot_get_rgb(struct MPContext *mpctx, int mode,
+     if (!mpi)
+         return NULL;
+     struct mp_image *res = convert_image(mpi, format, mpctx->global,
+-                                         mpctx->log);
++                                         mpctx->screenshot_ctx->log);
+     talloc_free(mpi);
+     return res;
+ }
+diff --git a/video/decode/vd_lavc.c b/video/decode/vd_lavc.c
+index 2eb9933363..02c87a96ee 100644
+--- a/video/decode/vd_lavc.c
++++ b/video/decode/vd_lavc.c
+@@ -174,8 +174,16 @@ const struct m_sub_options hwdec_conf = {
+         .software_fallback = 3,
+         .hwdec_api = (char *[]){"no", NULL,},
+         .hwdec_codecs = "h264,vc1,hevc,vp8,vp9,av1,prores,prores_raw,ffv1,dpx,apv",
++#if HAVE_IOS_GL
++        // VideoToolbox shares the iOS process budget with Flutter and Metal.
++        // Extra decode workers retain additional full-resolution HDR surfaces,
++        // especially while an exact seek replaces the decoder's reference set.
++        .hwdec_extra_frames = 2,
++        .hwdec_threads = 1,
++#else
+         .hwdec_extra_frames = -1,
+         .hwdec_threads = 4,
++#endif
+     },
+ };
+ 
+diff --git a/video/out/gpu_next/video.c b/video/out/gpu_next/video.c
+index ce5305727b..43121bfc57 100644
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
-@@ -839,6 +839,14 @@
+@@ -857,6 +857,14 @@ void pl_video_render(struct pl_video *p, struct vo_frame *frame, pl_tex target_t
      update_color_management(p, &target_frame, &params, &peak_params,
                              &color_map_params, source_color);
-
+ 
 +#if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)
 +    // iOS presents one source frame at a time. The mixer's redraw cache adds
 +    // full-size HDR intermediates without an interpolation benefit, competing
@@ -15,33 +51,3 @@
      // Start from libplacebo's neutral defaults so every field, including color
      // temperature, is initialized before applying mpv's equalizer values.
      struct pl_color_adjustment color_adj = *pl_color_adjustment();
---- a/video/decode/vd_lavc.c
-+++ b/video/decode/vd_lavc.c
-@@ -171,8 +171,16 @@
-         // might require adjustment depending on whatever the player does;
-         // for example, if vo_gpu increases the number of reference surfaces for
-         // interpolation, this value has to be increased too.
-+#if HAVE_IOS_GL
-+        // VideoToolbox shares the iOS process budget with Flutter and Metal.
-+        // Extra decode workers retain additional full-resolution HDR surfaces,
-+        // especially while an exact seek replaces the decoder's reference set.
-+        .hwdec_extra_frames = 2,
-+        .hwdec_threads = 1,
-+#else
-         .hwdec_extra_frames = 6,
-         .hwdec_threads = 4,
-+#endif
-     },
- };
-
---- a/player/screenshot.c
-+++ b/player/screenshot.c
-@@ -476,7 +476,7 @@
-     if (!mpi)
-         return NULL;
-     struct mp_image *res = convert_image(mpi, format, mpctx->global,
--                                         mpctx->log);
-+                                         mpctx->screenshot_ctx->log);
-     talloc_free(mpi);
-     return res;
- }

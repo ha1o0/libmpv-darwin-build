@@ -63,7 +63,6 @@ let
       patch -p1 <${../../../patches/mpv-ios-curl-static.patch}
       patch -p1 <${../../../patches/mpv-mobile-curl-routing.patch}
       patch -p1 <${../../../patches/mpv-mobile-curl-network-policy.patch}
-      patch -p1 <${../../../patches/mpv-mobile-curl-initial-position.patch}
       patch -p1 <${../../../patches/mpv-mobile-curl-lavf-policy.patch}
       patch -p1 <${../../../patches/mpv-iosurface-render.patch}
       patch -p1 <${../../../patches/mpv-iosurface-reuse.patch}

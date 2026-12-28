@@ -1,7 +1,9 @@
+diff --git a/include/mpv/render.h b/include/mpv/render.h
+index 3ec3d1b7d3..ff09d60b4c 100644
 --- a/include/mpv/render.h
 +++ b/include/mpv/render.h
-@@ -483,8 +483,21 @@
-      * NOT_IMPLEMENTED, so hosts must probe before suppressing GPU rendering.
+@@ -492,8 +492,21 @@ typedef enum mpv_render_param_type {
+      * before suppressing GPU rendering or requesting mode 2.
       */
      MPV_RENDER_PARAM_IOS_PIP_SW = 26,
 +    /**
@@ -11,7 +13,7 @@
 +     */
 +    MPV_RENDER_PARAM_IOSURFACE_COLOR_SPACE = 27,
  } mpv_render_param_type;
-
+ 
 +/** Values for MPV_RENDER_PARAM_IOSURFACE_COLOR_SPACE. */
 +typedef enum mpv_render_iosurface_color_space {
 +    MPV_RENDER_IOSURFACE_COLOR_SPACE_SDR = 0,
@@ -22,17 +24,19 @@
  /**
   * For backwards compatibility with the old naming of
   * MPV_RENDER_PARAM_DRM_DRAW_SURFACE_SIZE
+diff --git a/video/out/gpu_next/context.c b/video/out/gpu_next/context.c
+index 4412c3311b..747bd00857 100644
 --- a/video/out/gpu_next/context.c
 +++ b/video/out/gpu_next/context.c
-@@ -578,6 +578,7 @@
-
+@@ -578,6 +578,7 @@ const struct libmpv_gpu_next_context_fns libmpv_gpu_next_context_gl = {
+ 
  #if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)
  #include <IOSurface/IOSurfaceRef.h>
 +#include <CoreVideo/CVPixelBuffer.h>
  #include <libplacebo/vulkan.h>
  #include "video/out/placebo/ra_pl.h"
-
-@@ -593,7 +594,8 @@
+ 
+@@ -593,7 +594,8 @@ struct iosurface_priv {
      pl_log log;
      pl_vk_inst instance;
      pl_vulkan device;
@@ -42,9 +46,9 @@
      int width, height;
      unsigned next_target;
      struct iosurface_target targets[IOSURFACE_TARGETS];
-@@ -651,9 +653,10 @@
+@@ -651,9 +653,10 @@ static int iosurface_init(struct libmpv_gpu_next_context *ctx, mpv_render_param
          goto fail;
-
+ 
      ctx->gpu = p->device->gpu;
 -    p->format = pl_find_named_fmt(ctx->gpu, "bgra8");
 +    p->bgra_format = pl_find_named_fmt(ctx->gpu, "bgra8");
@@ -53,9 +57,9 @@
 -        !p->format || !(p->format->caps & PL_FMT_CAP_RENDERABLE))
 +        !p->bgra_format || !(p->bgra_format->caps & PL_FMT_CAP_RENDERABLE))
          goto fail;
-
+ 
      ctx->ra = ra_pl_create(ctx->gpu, ctx->log, p->log);
-@@ -675,14 +678,38 @@
+@@ -675,16 +678,40 @@ fail:
  static int iosurface_size(mpv_render_param *params, int *w, int *h)
  {
      IOSurfaceRef surface = get_mpv_render_param(params, MPV_RENDER_PARAM_IOSURFACE, NULL);
@@ -72,8 +76,8 @@
      *w = IOSurfaceGetWidth(surface);
      *h = IOSurfaceGetHeight(surface);
      return 0;
-+}
-+
+ }
+ 
 +static int iosurface_color_space(mpv_render_param *params)
 +{
 +    int *value = get_mpv_render_param(params, MPV_RENDER_PARAM_IOSURFACE_COLOR_SPACE, NULL);
@@ -93,10 +97,12 @@
 +        ctx->target_color = pl_color_space_srgb;
 +        break;
 +    }
- }
-
++}
++
  static int iosurface_wrap(struct libmpv_gpu_next_context *ctx,
-@@ -694,6 +721,15 @@
+                           mpv_render_param *params, pl_tex *out)
+ {
+@@ -694,6 +721,15 @@ static int iosurface_wrap(struct libmpv_gpu_next_context *ctx,
      if (err < 0)
          return err;
      IOSurfaceRef surface = get_mpv_render_param(params, MPV_RENDER_PARAM_IOSURFACE, NULL);
@@ -112,7 +118,7 @@
      if (w != p->width || h != p->height) {
          iosurface_drop_targets(ctx);
          p->width = w;
-@@ -711,8 +747,10 @@
+@@ -711,8 +747,10 @@ static int iosurface_wrap(struct libmpv_gpu_next_context *ctx,
      unsigned index = p->next_target++ % IOSURFACE_TARGETS;
      // Release the old import before allocating a replacement.
      iosurface_drop_target(ctx, index);
@@ -124,9 +130,11 @@
          .import_handle = PL_HANDLE_IOSURFACE,
          .shared_mem.handle.handle = (void *) surface,
          .shared_mem.size = IOSurfaceGetAllocSize(surface),
+diff --git a/video/out/gpu_next/libmpv_gpu_next.c b/video/out/gpu_next/libmpv_gpu_next.c
+index c46366ad4f..a2ed4700dc 100644
 --- a/video/out/gpu_next/libmpv_gpu_next.c
 +++ b/video/out/gpu_next/libmpv_gpu_next.c
-@@ -74,6 +74,7 @@
+@@ -74,6 +74,7 @@ static int init(struct render_backend *ctx, mpv_render_param *params)
                  .global = ctx->global,
                  .log = mp_log_new(p, ctx->log, "gpu-next-ctx"),
                  .fns = backend,
@@ -134,26 +142,28 @@
              };
              break;
          }
-@@ -147,7 +148,7 @@
+@@ -147,7 +148,7 @@ static int render(struct render_backend *ctx, mpv_render_param *params,
      if (!target_tex) return MPV_ERROR_GENERIC;
-
+ 
      // Render the video frame.
 -    pl_video_render(p->video_engine, frame, target_tex);
 +    pl_video_render(p->video_engine, frame, target_tex, &p->context->target_color);
-
+ 
      if (!p->context->fns->retains_wrapped_targets)
          ra_next_tex_destroy(p->context->ra, &target_tex);
+diff --git a/video/out/gpu_next/libmpv_gpu_next.h b/video/out/gpu_next/libmpv_gpu_next.h
+index e53c4c604c..a4091cb8a6 100644
 --- a/video/out/gpu_next/libmpv_gpu_next.h
 +++ b/video/out/gpu_next/libmpv_gpu_next.h
 @@ -1,6 +1,7 @@
  #pragma once
-
+ 
  #include <libplacebo/gpu.h>  // for pl_gpu, pl_tex
 +#include <libplacebo/colorspace.h> // for pl_color_space
  #include "mpv/render.h"      // for mpv_render_param
-
+ 
  struct ra_ctx;
-@@ -24,6 +25,9 @@
+@@ -24,6 +25,9 @@ struct libmpv_gpu_next_context {
      struct ra_next *ra;
      // The underlying GPU object, needed by the Host for resource management.
      pl_gpu gpu;
@@ -161,11 +171,13 @@
 +    // Color space of the current render target.
 +    struct pl_color_space target_color;
  };
-
+ 
  /**
+diff --git a/video/out/gpu_next/video.c b/video/out/gpu_next/video.c
+index 73c2d4709b..57b12df2f6 100644
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
-@@ -844,14 +844,15 @@
+@@ -844,14 +844,15 @@ static void update_overlays(struct pl_video *p, struct mp_osd_res res,
   * @param frame The mpv frame to render, containing the current image.
   * @param target_tex The destination GPU texture to render to.
   */
@@ -182,24 +194,26 @@
 +        .color = target_color ? *target_color : pl_color_space_srgb,
          .repr = pl_color_repr_rgb,
      };
-
+ 
+diff --git a/video/out/gpu_next/video.h b/video/out/gpu_next/video.h
+index bf12878b25..537df14876 100644
 --- a/video/out/gpu_next/video.h
 +++ b/video/out/gpu_next/video.h
 @@ -2,6 +2,7 @@
-
+ 
  #include "stdbool.h"         // for bool
  #include <libplacebo/gpu.h>  // for pl_gpu, pl_tex
 +#include <libplacebo/colorspace.h> // for pl_color_space
-
+ 
  // Forward declarations
  struct mp_image_params;
-@@ -30,7 +31,8 @@
+@@ -30,7 +31,8 @@ void pl_video_uninit(struct pl_video **p_ptr);
  /**
   * Synchronously renders a video frame to a display target using libplacebo.
   */
 -void pl_video_render(struct pl_video *p, struct vo_frame *frame, pl_tex target_tex);
 +void pl_video_render(struct pl_video *p, struct vo_frame *frame, pl_tex target_tex,
 +                     const struct pl_color_space *target_color);
-
+ 
  /**
   * Synchronously renders `frame` into an sRGB temporary and returns a newly
