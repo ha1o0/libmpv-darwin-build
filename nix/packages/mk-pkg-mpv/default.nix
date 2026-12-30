@@ -57,7 +57,6 @@ let
     patch -p1 <${../../../patches/mpv-audiounit-shared-session.patch}
     ${pkgs.lib.optionalString (variant == variants.video) ''
       patch -p1 <${../../../patches/mpv-inherit-shared-subtitle-font-resources.patch}
-      patch -p1 <${../../../patches/mpv-restore-frame-color-metadata.patch}
     ''}
     ${pkgs.lib.optionalString iosMetal ''
       patch -p1 <${../../../patches/mpv-ios-curl-static.patch}

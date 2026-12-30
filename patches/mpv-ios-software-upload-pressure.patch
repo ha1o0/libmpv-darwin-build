@@ -65,13 +65,14 @@
  static bool map_frame(pl_gpu gpu, pl_tex *tex, const struct pl_source_frame *src,
                        struct pl_frame *frame)
  {
-@@ -440,9 +484,24 @@
+@@ -440,9 +484,26 @@
+             talloc_free(mpi);
              return false;
          }
-     } else {
--        if (!ra_upload_mp_image(p->ra, frame, mpi)) {
--            talloc_free(mpi);
--            return false;
+-    } else if (!ra_upload_mp_image(p->ra, frame, mpi)) {
+-        talloc_free(mpi);
+-        return false;
++    } else {
 +        struct mp_image *upload = p->sw_upload_limited ? fit_software_upload(p, mpi) : NULL;
 +        if (!ra_upload_mp_image(p->ra, frame, upload ? upload : mpi)) {
 +            if (!upload) upload = fit_software_upload(p, mpi);
@@ -90,9 +91,10 @@
 +        if (upload) {
 +            frame->crop = (struct pl_rect2df){0, 0, upload->w, upload->h};
 +            talloc_free(upload);
-         }
-         apply_uploaded_frame_color(frame, &par);
++        }
      }
+ 
+     resolve_frame_color(p, mpi, par, frame, &fp->el_frame);
 @@ -1160,6 +1219,8 @@
      if (!params || !mp_image_params_static_equal(&p->current_params, params)) {
          pl_video_reset(p);

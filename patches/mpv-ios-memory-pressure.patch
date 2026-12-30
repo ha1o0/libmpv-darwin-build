@@ -37,9 +37,10 @@ index ce5305727b..43121bfc57 100644
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
 @@ -857,6 +857,14 @@ void pl_video_render(struct pl_video *p, struct vo_frame *frame, pl_tex target_t
+                                                : NULL;
      update_color_management(p, &target_frame, &params, &peak_params,
                              &color_map_params, source_color);
- 
++
 +#if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)
 +    // iOS presents one source frame at a time. The mixer's redraw cache adds
 +    // full-size HDR intermediates without an interpolation benefit, competing
@@ -47,7 +48,6 @@ index ce5305727b..43121bfc57 100644
 +    if (p->ra_ctx && ra_pl_get(p->ra_ctx->ra) == p->ra->gpu)
 +        params.skip_caching_single_frame = true;
 +#endif
-+
-     // Start from libplacebo's neutral defaults so every field, including color
-     // temperature, is initialized before applying mpv's equalizer values.
-     struct pl_color_adjustment color_adj = *pl_color_adjustment();
+     // Overlay brightness depends on the resolved output transfer and reference white.
+     update_overlays(p, p->osd_res, 0, PL_OVERLAY_COORDS_DST_FRAME,
+                     &p->osd_state_storage, &target_frame, representative_img);
