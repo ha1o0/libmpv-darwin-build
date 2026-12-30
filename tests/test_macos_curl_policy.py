@@ -38,7 +38,7 @@ def main():
     helper = definition(curl, r"(?m)^bool mp_curl_is_enabled\(")
     hls_start = demux.index("#if HAVE_LIBCURL\n    // When nested HTTP requests")
     hls_policy = demux[hls_start:demux.index("#endif", hls_start) + len("#endif")]
-    tls_start = curl.index("    curl_easy_setopt(c, CURLOPT_SSL_OPTIONS,")
+    tls_start = curl.index("    if (info->features & CURL_VERSION_SSL)")
     tls_policy = curl[tls_start:curl.index("    if (p->net_opts->tls_ca_file)", tls_start)]
 
     code = r'''
@@ -136,10 +136,12 @@ static void record_setopt(CURL *curl, int option, long value)
     else if (option == CURLOPT_SSL_VERIFYHOST) host = value;
     else assert(false);
 }
-#define curl_easy_setopt record_setopt
+#define SETOPT(opt, val) record_setopt(c, opt, val)
+#define CURL_VERSION_SSL 1
 struct priv { struct mp_network_opts *net_opts; };
 static void apply_tls(struct priv *p, CURL *c)
 {
+    struct { int features; } caps = {CURL_VERSION_SSL}, *info = &caps;
 ''' + tls_policy + r'''
 }
 int main(void)

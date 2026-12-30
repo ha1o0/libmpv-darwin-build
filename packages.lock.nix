@@ -100,11 +100,12 @@
     sha256 = "8ff7f966c928a017936588691c5f7e3ec9f44f13d9e0ad6e4b8c9f8a647e7d19";
   };
   mpvMacosNativeVideo = {
-    repository = "https://github.com/ha1o0/mpv.git";
-    branch = "zcopy-0.42";
-    version = "zcopy-0.42-8e11023a67f1";
-    url = "https://github.com/ha1o0/mpv/archive/8e11023a67f1be8a329ebf79ae1db23819bb1649.tar.gz";
-    sha256 = "d69591e1bd1f3c70253133edea4724606a15544d3a3021a5507ae27b33b94f7d";
+    repository = "file:///Users/smile/workspace/bota-worktrees/mpv042-bc1d667a/mpv/core";
+    branch = "kettu/mpv042-bc1d667a/core";
+    commit = "fe3a1d842ea14e3b2e0ec9334421b19d5ede655a";
+    version = "0.42.0-zcopy-fe3a1d84";
+    url = "file:///Users/smile/workspace/bota-worktrees/mpv042-bc1d667a/evidence/mpv-fe3a1d84.tar.gz";
+    sha256 = "ae8fc08114f34666940def9afcd1bab40c258e82b6eee2f15c8976b5fb83155b";
   };
   moltenvk = {
     version = "1.3.0";

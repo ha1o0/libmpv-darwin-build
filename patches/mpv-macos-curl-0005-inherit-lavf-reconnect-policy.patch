@@ -249,31 +249,3 @@ index 3a7e031c2a..65b69507ab 100644
      return 0;
  }
  
-diff --git a/stream/stream_curl.c.orig b/stream/stream_curl.c.orig
-index d1ecaac2eb..3a7e031c2a 100644
---- a/stream/stream_curl.c.orig
-+++ b/stream/stream_curl.c.orig
-@@ -98,6 +98,8 @@ struct curl_opts {
- #define CURL_BY_DEFAULT /* 8.1 backport */
- #elif LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(62, 3, 103) && LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(62, 4, 0)
- #define CURL_BY_DEFAULT /* 8.0 backport */
-+#elif LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 7, 103) && LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(61, 8, 0)
-+#define CURL_BY_DEFAULT /* 7.1 backports: ed860ef7d9b6 + 1a7e802c8f97 */
- #endif
- 
- #define OPT_BASE_STRUCT struct curl_opts
-@@ -139,6 +141,14 @@ const struct m_sub_options curl_conf = {
-     .size = sizeof(struct curl_opts),
- };
- 
-+bool mp_curl_is_enabled(struct mpv_global *global)
-+{
-+    struct curl_opts *opts = mp_get_config_group(NULL, global, &curl_conf);
-+    bool enabled = opts->enabled;
-+    talloc_free(opts);
-+    return enabled;
-+}
-+
- static const struct curl_scheme *curl_scheme_lookup(bstr url)
- {
-     bstr scheme = mp_split_proto(url, NULL);

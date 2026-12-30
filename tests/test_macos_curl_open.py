@@ -58,7 +58,7 @@ typedef struct stream {
     int mode;
     int64_t pos;
     void *priv;
-    char *url, *mime_type;
+    char *url, *mime_type, *server_filename, *effective_url;
     struct mp_log *log;
     struct mpv_global *global;
     struct mp_cancel *cancel;
@@ -92,6 +92,7 @@ static void *allocate(void *parent, size_t size)
 static void *talloc_steal(void *parent, void *ptr) { (void)parent; return ptr; }
 static char *talloc_strdup(void *parent, const char *text)
 {
+    if (!text) return NULL;
     char *copy = allocate(parent, strlen(text) + 1);
     strcpy(copy, text);
     return copy;
@@ -183,7 +184,14 @@ static int curl_easy_getinfo(CURL *curl, int info, void *output)
     memcpy(output, &value, sizeof(value));
     return CURLE_OK;
 }
-static void setup_curl(struct priv *p) { assert(p->curl && p->buffer && p->net_opts); }
+#define MSGL_ERR 1
+static bool curl_failed(struct curl_ctx *ctx, struct mp_log *log, int level)
+{
+    (void)log;
+    assert(ctx && level == MSGL_ERR);
+    return false;
+}
+static bool setup_curl(struct priv *p) { return p->curl && p->buffer && p->net_opts; }
 static void on_cancel(void *context) { (void)context; }
 static void mp_cancel_set_cb(struct mp_cancel *cancel, void (*callback)(void *),
                               void *context)
@@ -283,6 +291,7 @@ static bool exercise(bool special_arg, int64_t offset, bool complete, bool seeka
     assert(p->seekable == seekable && stream.seekable == seekable);
     assert((stream.seek != NULL) == seekable);
     assert(stream.is_network && stream.streaming && stream.fast_skip);
+    assert(!stream.server_filename && !strcmp(stream.effective_url, stream.url));
     assert(!strcmp(stream.mime_type, "application/vnd.apple.mpegurl"));
     size_t length = complete ? RESPONSE_SIZE : PARTIAL_SIZE;
     assert(p->count == length && !memcmp(p->buffer, response, length));

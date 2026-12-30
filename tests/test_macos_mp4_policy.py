@@ -29,6 +29,10 @@ def run(command, cwd=None):
 
 def apply_stack(repo, original, destination, patches, patch_command, bash_command):
     shutil.copytree(original, destination, ignore=shutil.ignore_patterns('.git', '__pycache__'))
+    # Nix store directories are read-only. Patch only the temporary copy.
+    for path in [destination, *destination.rglob('*')]:
+        if not path.is_symlink():
+            path.chmod(path.stat().st_mode | 0o200)
     for relative in patches:
         patch = str(repo / relative)
         if relative == 'patches/mpv-macos-mp4-bounded-interleave.patch':
@@ -107,7 +111,6 @@ def main():
     assert 'utils/apply-mpv-mp4-patch.sh' in native_branch
     mpv_patches = re.findall(r'patches/[\w-]+\.patch', native_branch)
     assert 'patches/mpv-macos-mp4-bounded-interleave.patch' in mpv_patches
-    mpv_patches += ['patches/mpv-fix-coreaudio-channel-map.patch']
     mpv = scratch / 'mpv'
     apply_stack(repo, args.mpv_source, mpv, mpv_patches, args.patch, args.bash)
     check_mpv_patch_guard(repo, mpv, scratch, args.patch, args.bash)
@@ -122,7 +125,7 @@ def main():
     demux = (mpv / 'demux/demux_lavf.c').read_text(encoding='utf8')
     opening = demux.index('static int demux_open_lavf(')
     assert demux.index('    setup_mp4_bounded_interleave(demuxer);', opening) > \
-        demux.index('avformat_find_stream_info(avfc, NULL)', opening)
+        demux.index('avformat_find_stream_info(avfc, opts)', opening)
 
     # Compile the actual version-specific adapter functions, not rewritten
     # Python equivalents. Only the unchanged upstream signed loop warning is
