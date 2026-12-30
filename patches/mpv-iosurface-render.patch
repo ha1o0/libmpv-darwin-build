@@ -192,7 +192,7 @@ index 2078e8f20d..ce5305727b 100644
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
 @@ -34,6 +34,9 @@
- #include <libavutil/frame.h>
+ #include "video/out/vo.h"                  // for vo_frame
  
  #include "config.h"
 +#if HAVE_IOS_GL && HAVE_VULKAN && defined(PL_HAVE_VULKAN)

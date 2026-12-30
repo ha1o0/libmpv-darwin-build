@@ -1,9 +1,9 @@
 --- a/video/out/gpu_next/video.c
 +++ b/video/out/gpu_next/video.c
 @@ -32,6 +32,9 @@
- 
- #include <libavutil/dovi_meta.h>
- #include <libavutil/frame.h>
+ #include "video/out/gpu_next/ra.h"         // for ra_next_find_fmt, ra_next_...
+ #include "video/out/gpu_next/options.h"    // for gpu-next image subtitle options
+ #include "video/out/vo.h"                  // for vo_frame
 +#include <libplacebo/shaders/custom.h>
 +#include "options/path.h"
 +#include "stream/stream.h"
