@@ -1,11 +1,11 @@
 {
   "mpv": {
     "repository": "ha1o0/mpv",
-    "branch": "kettu/mpv042-bc1d667a/core",
+    "branch": "zcopy-0.42",
     "commit": "fe3a1d842ea14e3b2e0ec9334421b19d5ede655a",
     "version": "0.42.0-zcopy-fe3a1d84",
-    "url": "file:///Users/smile/workspace/bota-worktrees/mpv042-bc1d667a/evidence/mpv-fe3a1d84.tar.gz",
-    "sha256": "ae8fc08114f34666940def9afcd1bab40c258e82b6eee2f15c8976b5fb83155b"
+    "url": "https://github.com/ha1o0/mpv/archive/fe3a1d842ea14e3b2e0ec9334421b19d5ede655a.tar.gz",
+    "sha256": "176656ce6571cf621605f1779fb75c2e51d178182a23fe994f0cea6a71470309"
   },
   "ffmpeg": {
     "version": "9.0.2",
