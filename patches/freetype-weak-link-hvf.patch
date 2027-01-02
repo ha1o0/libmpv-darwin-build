@@ -1,0 +1,24 @@
+--- a/meson.build
++++ b/meson.build
+@@ -416,7 +416,9 @@ if not get_option('hvf').disabled()
+       if hvf_dep.found()
+         hvf_found = true
+         ftoption_command += ['--enable=FT_CONFIG_OPTION_HVF']
+-        ft2_deps += [hvf_dep]
++        # Weak-link libhvf so deployment targets older than macOS 15.4 / iOS 18.4 /
++        # tvOS 18.4 still launch cleanly; runtime calls are gated by HVF_IS_AVAILABLE.
++        ft2_deps += [declare_dependency(link_args: ['-weak-lhvf'])]
+ 
+         # Check for Clang compiler for runtime availability support.
+         if cc.get_id() == 'clang'
+--- a/src/hvf/hvfobjs.h
++++ b/src/hvf/hvfobjs.h
+@@ -92,7 +92,7 @@ FT_BEGIN_HEADER
+   /* BEWARE: Only use this as `if ( HVS_IS_AVAILABLE ) ...`   */
+   /*         Any deviation from this form (also including     */
+   /*         negation) causes `clang` to emit a warning.      */
+-#define HVF_IS_AVAILABLE  __builtin_available( macOS 15.4, iOS 18.4, * )
++#define HVF_IS_AVAILABLE  __builtin_available( macOS 15.4, iOS 18.4, tvOS 18.4, * )
+ 
+ #else
+ 
